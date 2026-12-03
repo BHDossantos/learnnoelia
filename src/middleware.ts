@@ -14,6 +14,9 @@ function isPublic(pathname: string) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api/stripe/webhook") ||
     pathname === "/api/track" ||
+    // Scheduler-only routes: no user session; each checks CRON_SECRET itself.
+    pathname === "/api/push/send-reminders" ||
+    pathname === "/api/tutor-sessions/reconcile" ||
     pathname.startsWith("/legal/") ||
     pathname.startsWith("/verify/") ||
     pathname.startsWith("/api/badge/") ||

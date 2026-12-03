@@ -35,16 +35,19 @@ export async function POST(req: Request) {
       const session = event.data.object as Stripe.Checkout.Session;
       const userId = session.client_reference_id;
       if (session.mode === "subscription" && userId) {
-        await admin().from("subscriptions").upsert({
+        const { error } = await admin().from("subscriptions").upsert({
           user_id: userId,
           status: "active",
           stripe_customer_id: String(session.customer ?? ""),
           stripe_subscription_id: String(session.subscription ?? ""),
           updated_at: new Date().toISOString(),
         });
+        // 500 makes Stripe retry, so a paid user is not left without access.
+        if (error) return NextResponse.json({ error: "could not record subscription" }, { status: 500 });
       }
       break;
     }
+    case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted": {
       const sub = event.data.object as Stripe.Subscription;
@@ -62,8 +65,11 @@ export async function POST(req: Request) {
       const validTiers = ["bronze", "silver", "gold", "platinum"];
       const tier = validTiers.includes(sub.metadata?.tier ?? "") ? sub.metadata!.tier : null;
       const db = admin();
-      if (userId) {
-        await db.from("subscriptions").upsert({
+      let writeError: unknown = null;
+      // A deleted subscription only updates an existing row: after account
+      // deletion the user's row is gone and an upsert would fail forever.
+      if (userId && event.type !== "customer.subscription.deleted") {
+        ({ error: writeError } = await db.from("subscriptions").upsert({
           user_id: userId,
           status,
           tier,
@@ -71,13 +77,14 @@ export async function POST(req: Request) {
           stripe_subscription_id: sub.id,
           current_period_end: periodEnd,
           updated_at: new Date().toISOString(),
-        });
+        }));
       } else {
-        // Older subscriptions without metadata: match by subscription id.
+        // Deletions, and older subscriptions without metadata: match by subscription id.
         const patch: Record<string, unknown> = { status, current_period_end: periodEnd, updated_at: new Date().toISOString() };
         if (tier) patch.tier = tier;
-        await db.from("subscriptions").update(patch).eq("stripe_subscription_id", sub.id);
+        ({ error: writeError } = await db.from("subscriptions").update(patch).eq("stripe_subscription_id", sub.id));
       }
+      if (writeError) return NextResponse.json({ error: "could not record subscription" }, { status: 500 });
       break;
     }
     // Tutor-session PaymentIntents are recorded at capture time by

@@ -170,7 +170,7 @@ export default async function PricingPage(props: {
       </section>
 
       <p className="text-center text-xs text-ink-500">
-        Prices in USD. Every plan includes the full learning engine — the Socratic coach,
+        Prices in {currency.toUpperCase()}. Every plan includes the full learning engine — the Socratic coach,
         spoken roleplay, instant scoring and grading, and real-time translation — plus 170+
         courses across languages, math, science, technology, business, humanities, and the arts.
       </p>
