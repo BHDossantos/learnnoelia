@@ -1,0 +1,118 @@
+{
+  "base": "https://learnnoelia.com",
+  "startedAt": "2026-12-03T11:10:28.022Z",
+  "urlChecks": [
+    {
+      "url": "https://learnnoelia.com/",
+      "status": 200,
+      "finalUrl": "https://learnnoelia.com/",
+      "title": "Noelia — Learn anything, out loud.",
+      "h1": "Learn anything.Actually master it."
+    },
+    {
+      "url": "https://learnnoelia.com/legal/privacy",
+      "status": 200,
+      "finalUrl": "https://learnnoelia.com/legal/privacy",
+      "title": "Privacy Policy — Noelia — Noelia",
+      "h1": "Privacy Policy"
+    },
+    {
+      "url": "https://learnnoelia.com/legal/terms",
+      "status": 200,
+      "finalUrl": "https://learnnoelia.com/legal/terms",
+      "title": "Terms of Service — Noelia — Noelia",
+      "h1": "Terms of Service"
+    },
+    {
+      "url": "https://learnnoelia.com/legal/delete-account",
+      "status": 200,
+      "finalUrl": "https://learnnoelia.com/legal/delete-account",
+      "title": "Delete your LearnNoelia account — Noelia",
+      "h1": "Delete your LearnNoelia account"
+    },
+    {
+      "url": "https://learnnoelia.com/support",
+      "status": 200,
+      "finalUrl": "https://learnnoelia.com/sign-in?redirectTo=%2Fsupport",
+      "title": "Noelia — Learn anything, out loud.",
+      "h1": "Sign in"
+    },
+    {
+      "url": "https://learnnoelia.com/pricing",
+      "status": 200,
+      "finalUrl": "https://learnnoelia.com/pricing",
+      "title": "Pricing — Noelia",
+      "h1": "Simple pricing, serious learning"
+    }
+  ],
+  "devices": {
+    "ios-6.9": {
+      "viewport": "440x956@3x",
+      "shots": [
+        "01-welcome.png",
+        "02-try-spanish.png",
+        "03-try-python.png",
+        "04-how-it-works.png",
+        "05-subjects.png",
+        "06-sign-in.png"
+      ],
+      "notes": [
+        "native-app class on <html>: true",
+        "a pricing link visible in-app: false",
+        "/sign-in status 200"
+      ]
+    },
+    "ios-6.5": {
+      "viewport": "428x926@3x",
+      "shots": [
+        "01-welcome.png",
+        "02-try-spanish.png",
+        "03-try-python.png",
+        "04-how-it-works.png",
+        "05-subjects.png",
+        "06-sign-in.png"
+      ],
+      "notes": [
+        "native-app class on <html>: true",
+        "a pricing link visible in-app: false",
+        "/sign-in status 200"
+      ]
+    },
+    "ipad-13": {
+      "viewport": "1032x1376@2x",
+      "shots": [
+        "01-welcome.png",
+        "02-try-spanish.png",
+        "03-try-python.png",
+        "04-how-it-works.png",
+        "05-subjects.png",
+        "06-sign-in.png"
+      ],
+      "notes": [
+        "native-app class on <html>: true",
+        "a pricing link visible in-app: false",
+        "/sign-in status 200"
+      ]
+    },
+    "play-phone": {
+      "viewport": "360x640@3x",
+      "shots": [
+        "01-welcome.png",
+        "02-try-spanish.png",
+        "03-try-python.png",
+        "04-how-it-works.png",
+        "05-subjects.png",
+        "06-sign-in.png"
+      ],
+      "notes": [
+        "native-app class on <html>: true",
+        "a pricing link visible in-app: false",
+        "/sign-in status 200"
+      ]
+    }
+  },
+  "findings": {
+    "googleButtonOnSignIn": true
+  },
+  "finishedAt": "2026-12-03T11:11:09.311Z"
+}
