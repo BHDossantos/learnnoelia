@@ -1,0 +1,111 @@
+name: Store metadata push (App Store + Google Play)
+
+# Pushes the listing text in store/fastlane/metadata and freshly generated
+# screenshots to App Store Connect (fastlane deliver) or Google Play (fastlane
+# supply). Manual only. It never uploads a binary and never submits for review.
+#
+# Reuses the secrets mobile-release.yml already needs, so nothing new is added:
+#   iOS:     APPSTORE_API_KEY_ID, APPSTORE_API_ISSUER_ID, APPSTORE_API_PRIVATE_KEY
+#   Android: PLAY_SERVICE_ACCOUNT_JSON
+# See store/STORE-RELEASE.md.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which store to update
+        type: choice
+        options: [ios, android]
+        default: ios
+      screenshots:
+        description: Also replace the store screenshots
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-metadata-${{ inputs.platform }}
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_ID: com.learnnoelia.app
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check store text lengths
+        run: python3 store/check_metadata.py
+      - name: Check secrets
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          ASC_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ "$PLATFORM" = ios ] && { [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER" ] || [ -z "$ASC_KEY" ]; }; then
+            echo "::error::APPSTORE_API_KEY_ID / APPSTORE_API_ISSUER_ID / APPSTORE_API_PRIVATE_KEY repository secrets are required."; exit 1
+          fi
+          if [ "$PLATFORM" = android ] && [ -z "$PLAY_JSON" ]; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON repository secret is required."; exit 1
+          fi
+      - uses: actions/setup-node@v7
+        if: inputs.screenshots
+        with:
+          node-version: 22
+      - name: Generate screenshots
+        if: inputs.screenshots
+        working-directory: store/screenshots
+        run: |
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund --no-save playwright@1.65.1
+          npx playwright install --with-deps chromium
+          node capture.mjs "$GITHUB_WORKSPACE/store-screenshots"
+          python3 "$GITHUB_WORKSPACE/store/check_screenshots.py" "$GITHUB_WORKSPACE/store-screenshots"
+      - name: Arrange screenshots for fastlane
+        if: inputs.screenshots
+        run: |
+          S=store-screenshots
+          mkdir -p store/fastlane/screenshots/en-US store/fastlane/metadata/android/en-US/images/phoneScreenshots
+          for d in ios-6.9 ios-6.5 ipad-13; do
+            for f in "$S/$d"/*.png; do cp "$f" "store/fastlane/screenshots/en-US/${d}-$(basename "$f")"; done
+          done
+          cp "$S"/play-phone/*.png store/fastlane/metadata/android/en-US/images/phoneScreenshots/
+          cp "$S/play-feature-graphic.png" store/fastlane/metadata/android/en-US/images/featureGraphic.png
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - run: gem install fastlane --no-document
+      - name: Push to App Store Connect (deliver)
+        if: inputs.platform == 'ios'
+        env:
+          ASC_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+          WITH_SHOTS: ${{ inputs.screenshots }}
+        run: |
+          if [[ "$ASC_KEY" == *"BEGIN PRIVATE KEY"* ]]; then KEY="$ASC_KEY"; else KEY="$(printf '%s' "$ASC_KEY" | base64 -d)"; fi
+          python3 -c 'import json,os,sys; json.dump({"key_id":os.environ["ASC_KEY_ID"],"issuer_id":os.environ["ASC_ISSUER"],"key":sys.stdin.read(),"in_house":False}, open(os.environ["RUNNER_TEMP"]+"/asc.json","w"))' <<< "$KEY"
+          SHOTS=(--skip_screenshots true)
+          if [ "$WITH_SHOTS" = true ]; then SHOTS=(--screenshots_path store/fastlane/screenshots --overwrite_screenshots true); fi
+          fastlane deliver --api_key_path "$RUNNER_TEMP/asc.json" --app_identifier "$APP_ID" \
+            --metadata_path store/fastlane/metadata/ios "${SHOTS[@]}" \
+            --skip_binary_upload true --submit_for_review false --automatic_release false \
+            --run_precheck_before_submit false --force true
+          rm -f "$RUNNER_TEMP/asc.json"
+      - name: Push to Google Play (supply)
+        if: inputs.platform == 'android'
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          WITH_SHOTS: ${{ inputs.screenshots }}
+        run: |
+          printf '%s' "$PLAY_JSON" > "$RUNNER_TEMP/play.json"
+          IMAGES=(--skip_upload_images true --skip_upload_screenshots true)
+          if [ "$WITH_SHOTS" = true ]; then IMAGES=(--skip_upload_images false --skip_upload_screenshots false); fi
+          fastlane supply --package_name "$APP_ID" --json_key "$RUNNER_TEMP/play.json" \
+            --metadata_path store/fastlane/metadata/android "${IMAGES[@]}" \
+            --skip_upload_apk true --skip_upload_aab true --skip_upload_changelogs true
+          rm -f "$RUNNER_TEMP/play.json"
