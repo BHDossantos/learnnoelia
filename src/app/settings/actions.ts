@@ -68,9 +68,11 @@ export async function deleteAccount() {
     { auth: { persistSession: false } },
   );
   const { data: subscription, error: subscriptionError } = await admin
-    .from("subscriptions").select("stripe_subscription_id").eq("user_id", user.id).maybeSingle();
+    .from("subscriptions").select("stripe_subscription_id,status").eq("user_id", user.id).maybeSingle();
   if (subscriptionError) throw new Error("Could not check your subscription. Please retry account deletion.");
-  if (subscription?.stripe_subscription_id) {
+  // An already-canceled subscription needs no cancel call (Stripe may refuse
+  // it), and must not block the user from deleting their account.
+  if (subscription?.stripe_subscription_id && subscription.status !== "canceled") {
     try {
       await getStripe().subscriptions.cancel(subscription.stripe_subscription_id);
     } catch (error) {
