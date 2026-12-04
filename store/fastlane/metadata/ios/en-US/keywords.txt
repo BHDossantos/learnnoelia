@@ -1,0 +1,1 @@
+spanish,french,italian,vocabulary,pronunciation,grammar,flashcards,python,sql,tutor,study,course

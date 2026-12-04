@@ -1,0 +1,23 @@
+LearnNoelia helps you learn something properly, and keep it.
+
+Start with a language. Say a Spanish phrase out loud and LearnNoelia shows you which words came out right and which ones need another go. Courses run from beginner (A1) to advanced (C1) in Spanish, French, Italian, Portuguese, English and German, with business tracks for work.
+
+Or start somewhere else. There are more than 170 courses across languages, coding, math, science, business, the humanities and the arts.
+
+WHAT A LESSON IS LIKE
+• Every lesson asks you to do something: say it, solve it, write the code, answer the question.
+• Stuck? The coach asks you a question that points the way, instead of handing you the answer.
+• Python, SQL and JavaScript exercises run inside the app and are checked the moment you run them.
+• Practise real conversations, like ordering a coffee, a job interview or a visit to the doctor, and get feedback on what you said.
+
+BUILT SO IT STICKS
+• A short placement check starts you at the right level.
+• Reviews come back just before you would forget, so last month's words are still there next month.
+• Progress counts what you can actually do, not minutes on a screen.
+• Finish a course and earn a certificate that anyone can check online.
+
+FOR CLASSROOMS AND FAMILIES
+• Teachers set work and get a suggested grade in seconds, then review and adjust it before it counts.
+• Parents can follow progress and grades.
+
+Free to start, with no ads. Use the same LearnNoelia account in the app and on the web, and your progress follows you.

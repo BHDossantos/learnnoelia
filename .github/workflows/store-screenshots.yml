@@ -1,0 +1,54 @@
+name: Store screenshots
+
+# Generates App Store / Google Play screenshots from the live site with the
+# native-shell user-agent token, checks store text lengths, and uploads the
+# result as an artifact. Read-only: no secrets, no store uploads, no sign-in.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Site to capture (the app's server.url)
+        default: https://learnnoelia.com
+  pull_request:
+    paths:
+      - 'store/**'
+      - '.github/workflows/store-screenshots.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check store text lengths
+        run: python3 store/check_metadata.py
+      - name: Install Playwright + Chromium
+        working-directory: store/screenshots
+        run: |
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund --no-save playwright@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Capture
+        working-directory: store/screenshots
+        env:
+          STORE_BASE_URL: ${{ inputs.base_url || 'https://learnnoelia.com' }}
+        run: node capture.mjs "$GITHUB_WORKSPACE/store-screenshots"
+      - name: Verify pixel sizes
+        run: python3 store/check_screenshots.py store-screenshots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: store-screenshots
+          path: store-screenshots
+          if-no-files-found: error
+          retention-days: 30

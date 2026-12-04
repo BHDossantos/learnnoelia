@@ -1,0 +1,11 @@
+LearnNoelia is a learning service that works the same in this app and at learnnoelia.com. The app opens the LearnNoelia service in a native shell with a branded launch screen, status bar styling and an offline recovery screen.
+
+Signing in: on the sign-in screen tap "Use a password instead" and use the demo account entered in the Sign-In Information fields. Please use the password option; the emailed sign-in link is not needed for review.
+
+The demo account is a student account with progress already recorded, so the home screen, lessons, reviews, the coach and the coding exercises have content.
+
+There are no in-app purchases and the app shows no prices or purchase links. Paid live tutoring with human instructors is switched off at the moment, so no tutoring payment can start from the app.
+
+Permissions: the microphone is used for pronunciation practice and live tutoring calls; the camera and photo library are used only when a student photographs or attaches work. Each is requested only when the feature is used.
+
+Account deletion: Settings > Delete my account (also at https://learnnoelia.com/legal/delete-account).
