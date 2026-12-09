@@ -38,3 +38,11 @@ it("does not bypass provider confirmation when signup returns an error", async (
   expect(signup().props.disabled).toBe(false);
   expect(JSON.stringify(tree.toJSON())).toContain("Signup unavailable");
 });
+it("explains an email outage on password sign-up instead of showing the raw mailer error", async () => {
+  mock.signUp.mockResolvedValue({ data: {}, error: { message: "Error sending confirmation email" } });
+  await act(async () => { await signup().props.onClick(); });
+  const out = JSON.stringify(tree.toJSON());
+  expect(out).toContain("couldn't send a confirmation email");
+  expect(out).not.toContain("Error sending confirmation email");
+  expect(window.location.assign).not.toHaveBeenCalled();
+});
