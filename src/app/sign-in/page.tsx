@@ -40,7 +40,15 @@ export default function SignInPage() {
       try {
         const res = await requestMagicLink({ email });
         if (res.ok) setSent(true);
-        else setError(res.error ?? "Could not send the link");
+        else if (res.emailDown) {
+          // Email links are down: keep the typed address and switch to the
+          // password form, which signs people up without sending any email.
+          setMode("password");
+          setInfo(
+            "We couldn't email you a sign-in link just now. Create an account with a password below" +
+              (GOOGLE_ENABLED ? ", or continue with Google." : "."),
+          );
+        } else setError(res.error ?? "Could not send the link");
       } catch {
         // Most common cause: the page is from an older deployment than the
         // server (we deploy often). A refresh re-syncs them.
@@ -96,7 +104,12 @@ export default function SignInPage() {
         options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
       });
       if (error) {
-        setError(error.message);
+        setError(
+          /error sending|smtp/i.test(error.message)
+            ? "We couldn't send a confirmation email just now." +
+              (GOOGLE_ENABLED ? " Please continue with Google, or try again later." : " Please try again later.")
+            : error.message,
+        );
         setPwBusy(false);
         return;
       }

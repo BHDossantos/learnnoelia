@@ -11,7 +11,7 @@ const Input = z.object({ email: z.string().email().max(254) });
 // Limits: 3 links per email per 15 min, 10 requests per IP per 15 min.
 export async function requestMagicLink(
   input: z.input<typeof Input>,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; emailDown?: boolean }> {
   const parsed = Input.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Enter a valid email address" };
   const email = parsed.data.email.toLowerCase();
@@ -45,6 +45,21 @@ export async function requestMagicLink(
     email,
     options: origin ? { emailRedirectTo: `${origin}/auth/callback` } : undefined,
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    // When the auth mailer can't send (e.g. SMTP credentials rejected), the
+    // visitor would otherwise be stuck on "Error sending magic link email".
+    // Flag it so the page can move them to a sign-up path that needs no email.
+    if (isEmailDeliveryError(error.message)) {
+      return { ok: false, emailDown: true, error: EMAIL_DOWN_MESSAGE };
+    }
+    return { ok: false, error: error.message };
+  }
   return { ok: true };
+}
+
+const EMAIL_DOWN_MESSAGE =
+  "We couldn't email you a sign-in link just now. Create an account with a password below, or continue with Google.";
+
+function isEmailDeliveryError(message: string): boolean {
+  return /error sending|smtp|sending (magic link|confirmation)/i.test(message);
 }
