@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { anthropic, MODEL } from "@/lib/anthropic";
+import { supabaseServer } from "@/lib/supabase/server";
+import { takeAiQuota, limitMessage } from "@/lib/plan-limits";
 import { LANGUAGE_CODES } from "@/lib/languages";
 
 export const runtime = "nodejs";
@@ -26,6 +28,15 @@ export async function POST(req: Request) {
 
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ offline: true }, { status: 503 });
+  }
+
+  // Per-user, per-plan limit (src/lib/plan-limits.ts) before any Claude call.
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const quota = await takeAiQuota(supabase, user.id, "translate");
+  if (!quota.allowed) {
+    return NextResponse.json({ error: limitMessage("translate", quota.plan), plan: quota.plan }, { status: 429 });
   }
 
   const system = `You are a precise translator for a language-learning app.

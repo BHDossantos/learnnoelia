@@ -50,6 +50,11 @@ export function CoachClient() {
         return;
       }
       const data = await r.json();
+      if (r.status === 429 && data.error) {
+        // Plan limit reached — show the server's message (src/lib/plan-limits.ts).
+        setMessages([...next, { role: "assistant", content: data.error }]);
+        return;
+      }
       if (!r.ok) throw new Error(data.error ?? "coach error");
       setMessages([...next, { role: "assistant", content: data.reply }]);
     } catch {

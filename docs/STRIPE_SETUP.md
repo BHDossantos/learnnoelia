@@ -1,5 +1,15 @@
 # Turning on paid plans — Stripe setup (copy-paste)
 
+> **Update (Noelia €49 plan):** the Bronze–Platinum ladder below is retired and
+> can no longer be bought. To turn on the one paid plan, create a Product
+> "Noelia" with one **EUR** price of **€49** — recurring monthly, unless
+> `NOELIA_PLAN_BILLING` in `src/lib/pricing.ts` is switched to `"one_time"` — and
+> set **`STRIPE_NOELIA_49_PRICE_ID`** (plus `STRIPE_SECRET_KEY` and
+> `STRIPE_WEBHOOK_SECRET`) in Vercel. Do **not** run
+> `scripts/stripe/setup-prices.mjs`; it creates the retired tiers. Webhook setup
+> (step 3) is unchanged. See `docs/PRICING.md`.
+
+
 The pricing page (`/pricing`) already works. Each tier shows **"Coming soon"**
 until its Stripe price ID is set, then it becomes a real checkout button —
 automatically, no code change. Do this whenever you're ready to charge.
