@@ -1,8 +1,59 @@
 // Single source of truth for pricing & packaging (see docs/PRICING.md).
-// Display data only — no secrets. Stripe price IDs live in env vars, keyed by
-// `${tier}_${interval}` (e.g. STRIPE_SILVER_MONTHLY_PRICE_ID); a tier's checkout
-// is enabled only when its price ID is configured, otherwise it shows "coming
-// soon" (prices are still displayed — they're the plan, not a false claim).
+// Display data only — no secrets.
+//
+// CURRENT MODEL (what /pricing sells): Free + one paid plan, "Noelia", €49.
+// The Stripe price ID lives in STRIPE_NOELIA_49_PRICE_ID; until it (and
+// STRIPE_SECRET_KEY) is set, the plan shows "Coming soon".
+//
+// RETIRED: the Bronze/Silver/Gold/Platinum ladder, tutor bundles and the
+// priced school plans further down are no longer rendered or sold. They are
+// kept only so the change is cheap to reverse and the webhook can still read
+// any legacy subscription.
+
+// ---- Current paid plan ----
+
+export type NoeliaBilling = "monthly" | "one_time";
+
+/**
+ * ASSUMPTION — not confirmed by the owner: €49 is charged every month.
+ * Flip to "one_time" if €49 is a single payment. That switches checkout to
+ * Stripe `payment` mode, the webhook to record a one-off purchase, and the
+ * price label from "€49 / month" to "€49 one-time". The Stripe price behind
+ * STRIPE_NOELIA_49_PRICE_ID must match (recurring monthly vs one-off).
+ */
+export const NOELIA_PLAN_BILLING: NoeliaBilling = "monthly";
+
+export const NOELIA_PLAN = {
+  id: "noelia",
+  name: "Noelia",
+  /** Whole euros. Charged in EUR via the Stripe price; never symbol-swapped. */
+  amountEur: 49,
+  currency: "eur",
+  priceEnvVar: "STRIPE_NOELIA_49_PRICE_ID",
+} as const;
+
+/** "€49 / month" or "€49 one-time", from the single billing constant. */
+export function noeliaPriceLabel(billing: NoeliaBilling = NOELIA_PLAN_BILLING): {
+  amount: string;
+  suffix: string;
+} {
+  return {
+    amount: `€${NOELIA_PLAN.amountEur}`,
+    suffix: billing === "monthly" ? "/ month" : "one-time",
+  };
+}
+
+/** The configured Stripe price for the €49 plan, if any. */
+export function noeliaPriceId(): string | undefined {
+  return process.env[NOELIA_PLAN.priceEnvVar] || undefined;
+}
+
+/** Checkout is live only with both the secret key and the €49 price ID. */
+export function noeliaCheckoutLive(): boolean {
+  return !!process.env.STRIPE_SECRET_KEY && !!noeliaPriceId();
+}
+
+// ---- Retired consumer ladder (not rendered; kept for reversibility) ----
 
 export type TierId = "bronze" | "silver" | "gold" | "platinum";
 export type Interval = "monthly" | "annual";
@@ -139,7 +190,8 @@ export function liveTierMap(currency: Currency = "usd"): Record<TierId, { monthl
   return map;
 }
 
-// ---- Live tutoring (à-la-carte) ----
+// ---- Retired: live tutoring price list (not rendered; tutoring checkout is
+// disabled in /api/tutor-sessions/start and bundles were never purchasable) ----
 export const TUTORING = {
   instant: [
     { label: "Standard tutor", perMin: 1.25, perHr: 75 },
@@ -154,7 +206,8 @@ export const TUTORING = {
   tutorPayoutPct: 70,
 };
 
-// ---- Schools / institutions ----
+// ---- Retired: priced school plans (not rendered; there is no school billing
+// in the app — schools are quoted by email) ----
 export const SCHOOL_PLANS = [
   {
     id: "classroom",
