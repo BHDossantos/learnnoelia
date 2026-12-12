@@ -86,6 +86,7 @@ const zh: Dictionary = {
     privacy: "隐私政策",
     terms: "服务条款",
     deleteAccount: "删除账户",
+    support: "帮助与支持",
   },
   trust: {
     free: "免费开始",

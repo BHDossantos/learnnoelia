@@ -89,6 +89,7 @@ const en = {
     privacy: "Privacy",
     terms: "Terms",
     deleteAccount: "Delete account",
+    support: "Help & support",
   },
   trust: {
     free: "Free to start",

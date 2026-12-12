@@ -86,6 +86,7 @@ const pt: Dictionary = {
     privacy: "Privacidade",
     terms: "Termos",
     deleteAccount: "Excluir conta",
+    support: "Ajuda",
   },
   trust: {
     free: "Grátis para começar",
