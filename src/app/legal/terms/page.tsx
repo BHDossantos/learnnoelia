@@ -1,6 +1,12 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata = { title: "Terms of Service — Noelia" };
+export const metadata = pageMetadata({
+  title: "Terms of Service",
+  description:
+    "The terms for using Noelia on the web and in the mobile apps: accounts, subscriptions, tutoring, acceptable use, and how to contact us.",
+  path: "/legal/terms",
+});
 
 // Comprehensive terms tailored to Noelia (New Hampshire, USA; operations in
 // Rome, Italy). Have counsel review and confirm the legal entity before launch.
