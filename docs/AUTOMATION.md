@@ -1,7 +1,9 @@
 # Automated daily improvement — how it runs
 
 Noelia improves itself every day: it grows the catalog via the ingestion pipeline
-and/or makes one safe, verified change, then commits and pushes. The single
+and/or makes one safe, verified change, then opens a draft PR for review. Nothing
+is pushed straight to the production branch (`claude/language-learning-app-vfwbQ`,
+which Vercel deploys). The single
 playbook both layers follow is `.claude/daily-improve.md`. Three layers, most
 autonomous first:
 
@@ -16,22 +18,30 @@ account (not the app's `ANTHROPIC_API_KEY`), so it works **before** go-live.
   / `delete_trigger` tools (search "trigger" to load them). The Routine is named
   **"Noelia daily improvement agent"**.
 - Change cadence or pause it there; it needs no repository secrets.
-- Each firing is a normal session on the branch, so its work shows up as commits
-  on `claude/language-learning-app-vfwbQ` like any other.
+- Each firing is a normal session; its work shows up as a draft PR from a
+  `daily-agent/<date>` branch into `claude/language-learning-app-vfwbQ`.
 
 ## 1. Durable (survives everything) — GitHub Actions
 
 `.github/workflows/daily-agent.yml` runs on GitHub's own schedule (every 8 hours),
 independent of any Claude session. It executes the same playbook, verifies `tsc` +
-`build`, then commits & pushes.
+`build`, then opens a draft PR from a `daily-agent/<date>-run-<id>` branch.
+The agent itself runs with a read-only token and no stored git credentials; a
+separate job, which runs none of the agent's code, applies its commits on a fresh
+checkout, pushes the review branch and opens the draft PR.
 
 **It stays dormant until you flip it on at go-live** — add one repository secret:
 
 - **`ANTHROPIC_API_KEY`** — Settings → Secrets and variables → Actions → New
   repository secret.
 
-That's it. The built-in `GITHUB_TOKEN` handles the push (the workflow already
-grants `contents: write`). You can also trigger a run any time from the Actions
+The built-in `GITHUB_TOKEN` pushes the review branch and opens the PR (the
+publish job grants `contents: write` and `pull-requests: write`). Opening the PR
+also needs **Settings → Actions → General → Workflow permissions → "Allow GitHub
+Actions to create and approve pull requests"**; without it the branch is pushed
+and the run fails with a link to open the PR by hand. PRs opened by
+`GITHUB_TOKEN` don't start CI on their own: push a commit to the branch, or close
+and reopen the PR, to run checks before merging. You can also trigger a run any time from the Actions
 tab ("Run workflow"). If you want to change cadence, edit the `cron:` line.
 
 > First real run: after adding the key, open the Actions tab, run it manually
@@ -57,12 +67,12 @@ land those in production you either:
    `docs/UNIVERSITY_SOURCES.md`), each validated through
    `scripts/ingest/build-sql.mjs`.
 3. One extra safe improvement if clearly safe.
-4. Verify, log to `docs/improvement-log.md`, commit, push. Draft PR for anything
-   touching auth/payments/RLS.
+4. Verify, log to `docs/improvement-log.md`, commit, open a draft PR. A person
+   reviews and merges; nothing auto-ships.
 
 ## Guardrails
 
-- Never pushes a red build.
+- Never pushes to the production branch, and never commits a red build.
 - Content is idempotent + source-credited; only genuinely open licenses.
 - No user-facing "AI" wording.
 - A university appears on the landing strip only after a real course from it exists.

@@ -35,3 +35,20 @@ test('workflow does not mask agent or rebase failure and tests run in aggregate'
  const pkg=JSON.parse(readFileSync('package.json','utf8'));
  assert.match(pkg.scripts.test,/npm run test:daily-agent/);
 });
+test('agent never pushes to the production branch and only a draft PR is opened',()=>{
+ const workflow=readFileSync('.github/workflows/daily-agent.yml','utf8');
+ const [runJob,publishJob]=workflow.split(/\n  publish:\n/);
+ assert.ok(publishJob,'expected a separate publish job');
+ // The job that runs the agent holds a read-only token and no stored credentials.
+ assert.match(runJob,/permissions:\n\s+contents: read/);
+ assert.doesNotMatch(runJob,/contents: write|git push/);
+ assert.match(runJob,/persist-credentials: false/);
+ // The publish job pushes only a daily-agent/* branch and opens a draft PR.
+ assert.doesNotMatch(workflow,/push origin (HEAD:)?(refs\/heads\/)?claude\/language-learning-app-vfwbQ/);
+ assert.match(publishJob,/BRANCH="daily-agent\//);
+ assert.match(publishJob,/push origin "HEAD:refs\/heads\/\$BRANCH"/);
+ assert.match(publishJob,/-F draft=true/);
+ assert.match(publishJob,/pull-requests: write/);
+ const playbook=readFileSync('.claude/daily-improve.md','utf8');
+ assert.doesNotMatch(playbook,/git push[^\n]*claude\/language-learning-app-vfwbQ/);
+});
