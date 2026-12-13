@@ -157,6 +157,8 @@ export default function SignInPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
+              aria-label="Email address"
+              autoComplete="email"
               className="w-full rounded-xl border border-black/10 bg-white px-4 py-3"
             />
             <button className="btn-primary w-full" type="submit" disabled={pending}>
@@ -173,6 +175,7 @@ export default function SignInPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
+            aria-label="Email address"
             autoComplete="email"
             className="w-full rounded-xl border border-black/10 bg-white px-4 py-3"
           />
@@ -182,6 +185,7 @@ export default function SignInPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Password"
+            aria-label="Password"
             autoComplete="current-password"
             className="w-full rounded-xl border border-black/10 bg-white px-4 py-3"
           />
