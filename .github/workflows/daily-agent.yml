@@ -1,13 +1,25 @@
 name: Daily course & improvement agent
 
 # Runs Noelia's autonomous daily agent: adds a few new courses via the ingestion
-# pipeline and makes one safe verified improvement, then commits + pushes.
+# pipeline and makes one safe verified improvement, then opens a DRAFT pull
+# request for a person to review. It never pushes to the production branch
+# (claude/language-learning-app-vfwbQ, which Vercel deploys).
 # Durable — runs on GitHub's schedule, independent of any Claude session.
+#
+# Two jobs, so the agent never holds a token that can write to the repo:
+#   run      — read-only token. Runs the agent and the build, then saves the
+#              agent's commits as a patch artifact.
+#   publish  — write token, but runs none of the agent's code. Applies the
+#              patch on a fresh checkout, pushes a new daily-agent/* branch and
+#              opens a draft PR against the production branch.
 #
 # It cannot execute until ANTHROPIC_API_KEY is configured. Missing credentials
 # are reported as a blocked/failed run, never as successful work. Required secret:
 #   - ANTHROPIC_API_KEY  (required — the model key)
-# The built-in GITHUB_TOKEN handles the commit/push (contents: write below).
+# The built-in GITHUB_TOKEN pushes the review branch and opens the draft PR.
+# Opening the PR needs "Allow GitHub Actions to create and approve pull
+# requests" (Settings → Actions → General → Workflow permissions); without it the
+# branch is still pushed and the run fails with a link to open the PR by hand.
 
 on:
   schedule:
@@ -16,20 +28,34 @@ on:
   workflow_dispatch: {}       # allow manual runs from the Actions tab
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: daily-agent
   cancel-in-progress: false
 
+env:
+  BASE_BRANCH: claude/language-learning-app-vfwbQ
+
 jobs:
   run:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      has_changes: ${{ steps.package.outputs.has_changes }}
+      base_sha: ${{ steps.base.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: claude/language-learning-app-vfwbQ
           fetch-depth: 0
+          # The agent has a shell: leave no repo token on disk for it to use.
+          persist-credentials: false
+
+      - name: Record base commit
+        id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # secrets can't be used in `if:`, so gate via an env-backed shell check.
       - name: Check for API key
@@ -55,6 +81,7 @@ jobs:
           npm install -g @anthropic-ai/claude-code
           # Feed the repo's daily playbook as the prompt; the agent authors
           # courses + one safe improvement and verifies the build itself.
+          # It commits locally only; the publish job opens the draft PR.
           claude -p "$(cat .claude/daily-improve.md)" \
             --permission-mode acceptEdits \
             --allowedTools "Bash,Read,Edit,Write"
@@ -65,16 +92,82 @@ jobs:
           npx tsc --noEmit
           npm run build
 
-      - name: Commit & push
+      - name: Package the agent's changes as a patch
+        id: package
         if: steps.guard.outputs.run == 'true'
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
           git config user.name "Noelia Daily Agent"
           git config user.email "noreply@anthropic.com"
           if [ -n "$(git status --porcelain)" ]; then
             git add -A
             git commit -m "chore(daily-agent): automated courses + improvement"
-            git pull --rebase origin claude/language-learning-app-vfwbQ
-            git push origin claude/language-learning-app-vfwbQ
-          else
+          fi
+          if [ "$(git rev-list --count "$BASE_SHA..HEAD")" -eq 0 ]; then
             echo "No changes this run."
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/daily-agent"
+          git format-patch --binary --stdout "$BASE_SHA..HEAD" > "$RUNNER_TEMP/daily-agent/changes.patch"
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.package.outputs.has_changes == 'true'
+        with:
+          name: daily-agent-patch
+          path: ${{ runner.temp }}/daily-agent/changes.patch
+          retention-days: 7
+
+  publish:
+    needs: run
+    if: needs.run.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push the daily-agent/* review branch only
+      pull-requests: write   # open the draft PR
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.run.outputs.base_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: daily-agent-patch
+          path: ${{ runner.temp }}/daily-agent
+
+      - name: Push a review branch and open a draft PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ needs.run.outputs.base_sha }}
+        run: |
+          set -euo pipefail
+          BRANCH="daily-agent/$(date -u +%Y-%m-%d)-run-${GITHUB_RUN_ID}"
+          if [ "$BRANCH" = "$BASE_BRANCH" ]; then
+            echo "::error::Refusing to push to the production branch."
+            exit 1
+          fi
+          git config user.name "Noelia Daily Agent"
+          git config user.email "noreply@anthropic.com"
+          git checkout -b "$BRANCH"
+          # Apply the agent's commits as data on a fresh checkout; no hooks run.
+          git -c core.hooksPath=/dev/null am --keep-cr "$RUNNER_TEMP/daily-agent/changes.patch"
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$AUTH"
+          git -c core.hooksPath=/dev/null \
+              -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
+              push origin "HEAD:refs/heads/$BRANCH"
+          BODY="$(printf '%s\n\n%s\n\n%s\n' \
+            "Automated run ${GITHUB_RUN_ID} of the daily course & improvement agent, based on ${BASE_SHA}." \
+            "Review the diff, then mark it ready and merge to ship it. Nothing reaches production until a person merges this PR." \
+            "PRs opened by GITHUB_TOKEN do not start other workflows: push a commit to this branch, or close and reopen the PR, to run CI.")"
+          if ! gh api "repos/$GITHUB_REPOSITORY/pulls" \
+              -f title="Daily agent: courses + improvement ($(date -u +%Y-%m-%d))" \
+              -f head="$BRANCH" -f base="$BASE_BRANCH" -F draft=true -f body="$BODY" \
+              --jq '"Opened draft PR: " + .html_url'; then
+            echo "::error::Pushed $BRANCH but could not open the PR. Open it by hand: https://github.com/$GITHUB_REPOSITORY/compare/$BASE_BRANCH...$BRANCH"
+            exit 1
           fi
