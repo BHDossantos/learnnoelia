@@ -69,12 +69,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ offline: true }, { status: 503 });
   }
 
-  const { takeRateLimit } = await import("@/lib/rate-limit");
-  if (!(await takeRateLimit(`coach:${user.id}`, 30, 3600))) {
-    return NextResponse.json(
-      { error: "You're going fast! The coach needs a short break — try again in a bit." },
-      { status: 429 },
-    );
+  // Per-plan limit (src/lib/plan-limits.ts): free = daily cap, Noelia = higher hourly.
+  const { takeAiQuota, limitMessage } = await import("@/lib/plan-limits");
+  const quota = await takeAiQuota(supabase, user.id, "coach");
+  if (!quota.allowed) {
+    return NextResponse.json({ error: limitMessage("coach", quota.plan), plan: quota.plan }, { status: 429 });
   }
 
   const { mode, messages, courseId, lessonId } = parsed.data;

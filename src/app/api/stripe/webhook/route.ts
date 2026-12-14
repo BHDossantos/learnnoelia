@@ -44,6 +44,23 @@ export async function POST(req: Request) {
         });
         // 500 makes Stripe retry, so a paid user is not left without access.
         if (error) return NextResponse.json({ error: "could not record subscription" }, { status: 500 });
+      } else if (
+        // One-off €49 purchase (only when NOELIA_PLAN_BILLING = "one_time").
+        // Recorded as an active row with no Stripe subscription and no end date.
+        session.mode === "payment" &&
+        session.metadata?.plan === "noelia" &&
+        session.payment_status === "paid" &&
+        userId
+      ) {
+        const { error } = await admin().from("subscriptions").upsert({
+          user_id: userId,
+          status: "active",
+          stripe_customer_id: session.customer ? String(session.customer) : null,
+          stripe_subscription_id: null,
+          current_period_end: null,
+          updated_at: new Date().toISOString(),
+        });
+        if (error) return NextResponse.json({ error: "could not record purchase" }, { status: 500 });
       }
       break;
     }

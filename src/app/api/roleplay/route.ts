@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { anthropic, MODEL } from "@/lib/anthropic";
+import { supabaseServer } from "@/lib/supabase/server";
+import { takeAiQuota, limitMessage } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 
@@ -28,6 +30,15 @@ export async function POST(req: Request) {
   // instead of a crash when the key isn't configured.
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ offline: true }, { status: 503 });
+  }
+
+  // Per-user, per-plan limit (src/lib/plan-limits.ts) before any Claude call.
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const quota = await takeAiQuota(supabase, user.id, "roleplay");
+  if (!quota.allowed) {
+    return NextResponse.json({ error: limitMessage("roleplay", quota.plan), plan: quota.plan }, { status: 429 });
   }
 
   const system = `You are a ${persona} role-playing in ${language}${dialect ? ` (${dialect} dialect)` : ""}.

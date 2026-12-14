@@ -46,7 +46,9 @@ export function TranslateClient({
         setNotice(
           data.offline
             ? "Translation isn't connected on this deployment yet — it goes live once the system key is configured."
-            : "Something went wrong — try again.",
+            : res.status === 429 && data.error
+              ? data.error
+              : "Something went wrong — try again.",
         );
         setResult(null);
         return;

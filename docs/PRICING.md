@@ -1,4 +1,80 @@
-# Noelia — Pricing & Packaging (proposal)
+# Noelia — Pricing & Packaging
+
+## Current model (what `/pricing` sells)
+
+Two options. Nothing else is on sale to individual learners.
+
+| | **Free** | **Noelia** |
+|---|---|---|
+| **Price** | €0 | **€49 / month** (EUR) — see *Assumption* below |
+| Every course and lesson, reviews, progress tracking | ✅ | ✅ |
+| Coach chat messages | 20 a day | 60 an hour |
+| Roleplay replies | 20 a day | 60 an hour |
+| Translations | 30 a day | 120 an hour |
+
+- **The only difference between Free and Noelia is the AI limits above.** They
+  are enforced server-side in `/api/coach`, `/api/roleplay` and
+  `/api/translate`, and all live in one config: `AI_LIMITS` in
+  `src/lib/plan-limits.ts`. The pricing page generates its feature lines from
+  that config, so the page cannot promise more than the server enforces.
+- A user is on **Noelia** when their `subscriptions` row has status `active` or
+  `trialing` (written only by the Stripe webhook). Legacy Bronze–Platinum
+  subscribers, if any exist, count as Noelia. Any read error falls back to Free.
+- Windows are fixed: a "day" starts at the first use and lasts 24 hours; an
+  "hour" likewise.
+- Not offered (removed from the page because no code delivers them): free
+  trials, student discounts, offline lessons, certificates, family profiles,
+  priority support, included tutor minutes, "unlimited" coach.
+
+### Checkout
+
+- One Stripe price, in EUR, in the env var **`STRIPE_NOELIA_49_PRICE_ID`**,
+  plus the existing `STRIPE_SECRET_KEY`. Without both, the plan shows
+  **"Coming soon"** and `/api/stripe/checkout` returns `503 {offline:true}`.
+- The amount and currency come from the Stripe price itself. There is no
+  currency detection or symbol swapping any more; the page always shows €.
+- Checkout metadata: `{ user_id, plan: "noelia" }`.
+
+### Assumption — monthly vs one-off
+
+The owner's price is €49. Whether that is **per month** or **one-off** has not
+been confirmed. The code assumes **monthly**. To switch, change one constant:
+
+```ts
+// src/lib/pricing.ts
+export const NOELIA_PLAN_BILLING: NoeliaBilling = "monthly"; // or "one_time"
+```
+
+`"one_time"` makes checkout use Stripe `payment` mode, makes the webhook record a
+paid one-off purchase as an `active` row with no end date, and labels the price
+"€49 one-time". The Stripe price behind `STRIPE_NOELIA_49_PRICE_ID` must match
+(recurring monthly price vs one-time price).
+
+### Schools
+
+No school price is published. The page has a separate "Schools & teams" card
+that asks schools to email support for a quote. There is no school billing in
+the app.
+
+### Known gaps
+
+- No self-serve cancel or billing portal: the page points to
+  support@learnnoelia.com. Cancellations must be done in the Stripe dashboard
+  until a customer portal is added.
+- Live tutoring checkout is disabled (`/api/tutor-sessions/start` returns 503),
+  so no tutoring prices are shown.
+
+---
+
+## Retired: Bronze / Silver / Gold / Platinum ladder (no longer sold)
+
+Everything below is the earlier proposal, kept for reference only. It is **not
+rendered** on `/pricing` and **cannot be bought**: `/api/stripe/checkout` only
+sells the Noelia plan. The display data (`TIERS`, `TUTORING`, `SCHOOL_PLANS`)
+is still in `src/lib/pricing.ts` so the change is cheap to reverse. Its USD
+prices, trial, student discount, offline lessons and per-tier perks were never
+enforced by code.
+
 
 Three revenue lines: **(A) Consumer subscriptions**, **(B) Live tutoring**, and
 **(C) Schools / institutions**. Prices are in USD. Annual billing ≈ 2 months
