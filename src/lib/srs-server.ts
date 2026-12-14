@@ -11,28 +11,55 @@ export type RateInput = {
   rating: number;
 };
 
+type ServerClient = Awaited<ReturnType<typeof supabaseServer>>;
+type VocabInput = Omit<RateInput, "rating">;
+
+async function lookupVocab(supabase: ServerClient, item: VocabInput) {
+  let query = supabase
+    .from("vocab_items")
+    .select("id")
+    .eq("language", item.language)
+    .eq("term", item.term);
+  query = item.dialect ? query.eq("dialect", item.dialect) : query.is("dialect", null);
+  const { data, error } = await query.limit(1);
+  if (error) throw error;
+  return (data?.[0] as { id: string } | undefined) ?? null;
+}
+
+// vocab_items is a shared pool every learner reads, so a learner may add a
+// missing word but never rewrite an existing one (no UPDATE policy since
+// migration 0057). Look the word up first; insert only if it is missing
+// (ON CONFLICT DO NOTHING needs no UPDATE right), then read it back, which
+// also covers a concurrent insert by another learner.
+export async function findOrCreateVocab(supabase: ServerClient, item: VocabInput) {
+  const found = await lookupVocab(supabase, item);
+  if (found) return found;
+
+  const { error: insertErr } = await supabase.from("vocab_items").upsert(
+    {
+      language: item.language,
+      dialect: item.dialect ?? null,
+      term: item.term,
+      translation: item.translation,
+      ipa: item.ipa ?? null,
+      example_sentence: item.example ?? null,
+    },
+    { onConflict: "language,term,dialect", ignoreDuplicates: true },
+  );
+  if (insertErr) throw insertErr;
+
+  const created = await lookupVocab(supabase, item);
+  if (!created) throw new Error("vocab insert failed");
+  return created;
+}
+
 export async function rateCardForUser(input: RateInput) {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("unauthorized");
 
-  // 1) Upsert vocab item by (language, term, dialect)
-  const { data: vocab, error: vocabErr } = await supabase
-    .from("vocab_items")
-    .upsert(
-      {
-        language: input.language,
-        dialect: input.dialect ?? null,
-        term: input.term,
-        translation: input.translation,
-        ipa: input.ipa ?? null,
-        example_sentence: input.example ?? null,
-      },
-      { onConflict: "language,term,dialect" },
-    )
-    .select("id")
-    .single();
-  if (vocabErr || !vocab) throw vocabErr ?? new Error("vocab upsert failed");
+  // 1) Find the shared vocab item, adding it only if it is missing.
+  const vocab = await findOrCreateVocab(supabase, input);
 
   // 2) Get or create card
   const { data: existing } = await supabase
@@ -95,22 +122,12 @@ export async function ensureCardsForVocab(
   if (!user) return;
 
   for (const it of items) {
-    const { data: vocab } = await supabase
-      .from("vocab_items")
-      .upsert(
-        {
-          language: it.language,
-          dialect: it.dialect ?? null,
-          term: it.term,
-          translation: it.translation,
-          ipa: it.ipa ?? null,
-          example_sentence: it.example ?? null,
-        },
-        { onConflict: "language,term,dialect" },
-      )
-      .select("id")
-      .single();
-    if (!vocab) continue;
+    let vocab: { id: string };
+    try {
+      vocab = await findOrCreateVocab(supabase, it);
+    } catch {
+      continue;
+    }
     await supabase
       .from("srs_cards")
       .upsert(

@@ -1,0 +1,15 @@
+-- 0057: learners can no longer overwrite shared vocabulary.
+--
+-- vocab_items is one pool every learner reads (term, translation, IPA, audio
+-- link). 0014 granted "vocab authenticated update ... using (true)" so the SRS
+-- upsert's ON CONFLICT DO UPDATE path would pass RLS, which let any signed-in
+-- user rewrite any entry through /rest/v1/vocab_items.
+--
+-- The app now looks an item up first and inserts it only if it is missing
+-- (ON CONFLICT DO NOTHING, which needs INSERT but not UPDATE), so the update
+-- policy is no longer needed. Learners can still add new items; only the
+-- service role (and the owner) can change existing ones.
+--
+-- Apply AFTER the app change in src/lib/srs-server.ts is deployed: with the
+-- old code still live, rating a card for an existing word would fail RLS.
+drop policy if exists "vocab authenticated update" on public.vocab_items;
