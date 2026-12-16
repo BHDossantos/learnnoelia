@@ -1,6 +1,12 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata = { title: "Privacy Policy — Noelia" };
+export const metadata = pageMetadata({
+  title: "Privacy Policy",
+  description:
+    "What Noelia collects, why, who processes it, and how to export or delete your data. No selling of personal data and no student data for advertising.",
+  path: "/legal/privacy",
+});
 
 // Comprehensive privacy policy tailored to what Noelia actually does. Governing
 // context set to New Hampshire, USA with operations in Rome, Italy. Counsel

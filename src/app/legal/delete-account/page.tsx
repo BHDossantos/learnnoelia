@@ -1,6 +1,12 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata = { title: "Delete your LearnNoelia account" };
+export const metadata = pageMetadata({
+  title: "Delete your account",
+  description:
+    "How to delete your Noelia account and learning history on the web, without installing the app, or by email if you cannot sign in.",
+  path: "/legal/delete-account",
+});
 
 export default function DeleteAccountPage() {
   return (

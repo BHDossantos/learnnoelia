@@ -48,7 +48,9 @@ html, body {
   /* Gradient CTA with a soft glow — the primary conversion button on marketing. */
   .btn-gradient {
     @apply btn relative text-white;
-    background-image: linear-gradient(120deg, #3b6cf6 0%, #7c5cff 55%, #a855f7 100%);
+    /* Every stop keeps white button text at >= 4.5:1 (WCAG AA): #3b6cf6 4.5,
+       #6d4cff 5.1, #9333ea 5.4. The old #a855f7 end was 3.96:1. */
+    background-image: linear-gradient(120deg, #3b6cf6 0%, #6d4cff 55%, #9333ea 100%);
     box-shadow: 0 10px 30px -8px rgba(79, 92, 246, 0.55);
   }
   .btn-gradient:hover { filter: brightness(1.06); box-shadow: 0 14px 38px -8px rgba(79, 92, 246, 0.65); }
