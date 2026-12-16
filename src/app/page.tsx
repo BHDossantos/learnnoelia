@@ -892,7 +892,9 @@ function LoggedOutLanding({ t }: { t: Dictionary }) {
       </section>
 
       {/* Final CTA */}
-      <section className="hero-bg -mx-4 rounded-t-[2.5rem] px-4 py-14 text-center sm:-mx-6 sm:rounded-[2.5rem]">
+      {/* overflow-hidden clips the hero-bg aurora (inset -40%), which otherwise
+          widens the page and adds a sideways scrollbar on phones and desktop. */}
+      <section className="hero-bg -mx-4 overflow-hidden rounded-t-[2.5rem] px-4 py-14 text-center sm:-mx-6 sm:rounded-[2.5rem]">
         <h2 className="text-3xl font-extrabold sm:text-4xl">{t.cta.title}</h2>
         <p className="mx-auto mt-3 max-w-sm text-ink-500 dark:text-white/70">{t.cta.subtitle}</p>
         <Link

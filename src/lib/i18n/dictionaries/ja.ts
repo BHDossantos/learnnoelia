@@ -86,6 +86,7 @@ const ja: Dictionary = {
     privacy: "プライバシー",
     terms: "利用規約",
     deleteAccount: "アカウント削除",
+    support: "ヘルプ・サポート",
   },
   trust: {
     free: "無料で開始",

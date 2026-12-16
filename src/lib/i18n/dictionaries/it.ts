@@ -86,6 +86,7 @@ const it: Dictionary = {
     privacy: "Privacy",
     terms: "Termini",
     deleteAccount: "Elimina account",
+    support: "Assistenza",
   },
   trust: {
     free: "Inizi gratis",

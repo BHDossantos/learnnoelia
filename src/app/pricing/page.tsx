@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PricingTiers } from "./PricingTiers";
+import { PricingFaq } from "./PricingFaq";
 import {
   liveTierMap, TUTORING, SCHOOL_PLANS,
   CURRENCY_SYMBOL, currencyForCountry, withCurrency,
@@ -168,6 +169,8 @@ export default async function PricingPage(props: {
           Title I / low-income schools save 40% · Nonprofits 30% · Pilot a classroom free for a term.
         </p>
       </section>
+
+      <PricingFaq />
 
       <p className="text-center text-xs text-ink-500">
         Prices in {currency.toUpperCase()}. Every plan includes the full learning engine — the Socratic coach,
