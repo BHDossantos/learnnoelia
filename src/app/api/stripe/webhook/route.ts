@@ -31,22 +31,11 @@ export async function POST(req: Request) {
   }
 
   switch (event.type) {
-    case "checkout.session.completed": {
-      const session = event.data.object as Stripe.Checkout.Session;
-      const userId = session.client_reference_id;
-      if (session.mode === "subscription" && userId) {
-        const { error } = await admin().from("subscriptions").upsert({
-          user_id: userId,
-          status: "active",
-          stripe_customer_id: String(session.customer ?? ""),
-          stripe_subscription_id: String(session.subscription ?? ""),
-          updated_at: new Date().toISOString(),
-        });
-        // 500 makes Stripe retry, so a paid user is not left without access.
-        if (error) return NextResponse.json({ error: "could not record subscription" }, { status: 500 });
-      }
+    // A completed Checkout session can still be unpaid and lacks trusted tier
+    // metadata. Do not write entitlements here, including on delayed replays.
+    // The subscription lifecycle below owns recurring access and its tier.
+    case "checkout.session.completed":
       break;
-    }
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted": {

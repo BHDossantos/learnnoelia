@@ -72,8 +72,10 @@ The webhook is what actually flips a user to their plan after payment.
 Stripe Dashboard → Developers → **Webhooks → Add endpoint**:
 
 - **Endpoint URL:** `https://learnnoelia.com/api/stripe/webhook`
-- **Events to send:** `checkout.session.completed`,
-  `customer.subscription.updated`, `customer.subscription.deleted`
+- **Events to send:** `customer.subscription.created`,
+  `customer.subscription.updated`, `customer.subscription.deleted`.
+  Recurring entitlement is written by subscription lifecycle events, not by
+  returning from Checkout or by `checkout.session.completed`.
 - Create it, then copy the **Signing secret** (`whsec_…`) into
   `STRIPE_WEBHOOK_SECRET` in Vercel.
 
