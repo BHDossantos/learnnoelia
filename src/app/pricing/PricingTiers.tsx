@@ -156,8 +156,6 @@ export function PricingTiers({
 
       {error && <p role="alert" className="text-center text-xs text-red-600">{error}</p>}
       <p className="text-center text-xs text-ink-500">
-        7-day free trial on Silver and up · Students save 30% · Cancel anytime.
-        {" "}
         <Link href="/sign-in" className="underline">Start free</Link> with the Explorer plan.
       </p>
     </div>
