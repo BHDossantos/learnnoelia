@@ -537,7 +537,7 @@ export function ContentLesson({
         <h1 className="text-2xl font-bold leading-tight">{title}</h1>
         <button type="button" aria-pressed={largeText} onClick={() => setLargeText(!largeText)} className="rounded-lg border px-3 py-2 text-sm">{largeText ? "Standard text" : "Larger text"}</button>
       </div>
-      <ReadingJourney key={lessonId} body={body} title={title} large={largeText} />
+      <ReadingJourney key={lessonId} body={body} title={title} large={largeText} courseId={courseId} lessonId={lessonId} />
 
       {tip && (
         <div className="card border border-brand-500/20 bg-brand-50">
