@@ -41,12 +41,12 @@ export default function SignInPage() {
         const res = await requestMagicLink({ email });
         if (res.ok) setSent(true);
         else if (res.emailDown) {
-          // Email links are down: keep the typed address and switch to the
-          // password form, which signs people up without sending any email.
+          // Keep the typed address and offer password sign-in. New accounts
+          // may still require email confirmation, depending on provider settings.
           setMode("password");
           setInfo(
-            "We couldn't email you a sign-in link just now. Create an account with a password below" +
-              (GOOGLE_ENABLED ? ", or continue with Google." : "."),
+            "We couldn't email you a sign-in link just now. Use your existing password" +
+              (GOOGLE_ENABLED ? " or continue with Google." : ". Try email again later if you don't have an account."),
           );
         } else setError(res.error ?? "Could not send the link");
       } catch {
@@ -60,19 +60,22 @@ export default function SignInPage() {
   async function google() {
     setError(null);
     setOauthBusy(true);
-    const { error } = await supabaseBrowser().auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (error) {
+    try {
+      const { error } = await supabaseBrowser().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      // On success the browser navigates away to Google.
+      if (!error) return;
       setError(
         /not enabled|unsupported/i.test(error.message)
           ? "Google sign-in isn't enabled on this deployment yet."
           : error.message,
       );
-      setOauthBusy(false);
+    } catch {
+      setError("Could not start Google sign-in. Check your connection and try again.");
     }
-    // On success the browser navigates away to Google.
+    setOauthBusy(false);
   }
 
   // Email + password sign-in. No email round-trip, so it works even when
@@ -83,14 +86,19 @@ export default function SignInPage() {
     setInfo(null);
     if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
     setPwBusy(true);
-    const { error } = await supabaseBrowser().auth.signInWithPassword({ email, password });
-    if (error) {
-      setError(/invalid login/i.test(error.message) ? "Wrong email or password." : error.message);
+    try {
+      const { error } = await supabaseBrowser().auth.signInWithPassword({ email, password });
+      if (error) {
+        setError(/invalid login/i.test(error.message) ? "Wrong email or password." : error.message);
+        return;
+      }
+      // Full navigation so the server picks up the new session cookie.
+      window.location.assign("/");
+    } catch {
+      setError("Could not reach the sign-in service. Check your connection and try again.");
+    } finally {
       setPwBusy(false);
-      return;
     }
-    // Full navigation so the server picks up the new session cookie.
-    window.location.assign("/");
   }
 
   async function passwordSignUp() {
@@ -175,7 +183,6 @@ export default function SignInPage() {
             <button className="btn-primary w-full" type="submit" disabled={pending}>
               {pending ? "Sending…" : "Send magic link"}
             </button>
-            {error && <p className="text-sm text-red-600">{error}</p>}
           </form>
         )
       ) : (
@@ -209,10 +216,11 @@ export default function SignInPage() {
           >
             Create an account
           </button>
-          {error && <p className="text-sm text-red-600">{error}</p>}
           {info && <p className="text-sm text-ink-600">{info}</p>}
         </form>
       )}
+
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       <button
         type="button"

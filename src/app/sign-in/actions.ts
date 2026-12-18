@@ -48,7 +48,7 @@ export async function requestMagicLink(
   if (error) {
     // When the auth mailer can't send (e.g. SMTP credentials rejected), the
     // visitor would otherwise be stuck on "Error sending magic link email".
-    // Flag it so the page can move them to a sign-up path that needs no email.
+    // Flag it so the page can offer alternatives without bypassing confirmation.
     if (isEmailDeliveryError(error.message)) {
       return { ok: false, emailDown: true, error: EMAIL_DOWN_MESSAGE };
     }
@@ -58,7 +58,7 @@ export async function requestMagicLink(
 }
 
 const EMAIL_DOWN_MESSAGE =
-  "We couldn't email you a sign-in link just now. Create an account with a password below, or continue with Google.";
+  "We couldn't email you a sign-in link just now.";
 
 function isEmailDeliveryError(message: string): boolean {
   return /error sending|smtp|sending (magic link|confirmation)/i.test(message);

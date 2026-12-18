@@ -1,8 +1,8 @@
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-const mock = vi.hoisted(() => ({ signUp: vi.fn() }));
-vi.mock("@/lib/supabase/client", () => ({ supabaseBrowser: () => ({ auth: { signUp: mock.signUp } }) }));
+const mock = vi.hoisted(() => ({ signUp: vi.fn(), signInWithPassword: vi.fn() }));
+vi.mock("@/lib/supabase/client", () => ({ supabaseBrowser: () => ({ auth: { signUp: mock.signUp, signInWithPassword: mock.signInWithPassword } }) }));
 vi.mock("@/app/sign-in/actions", () => ({ requestMagicLink: vi.fn() }));
 import SignInPage from "./page";
 let tree: ReactTestRenderer;
@@ -45,4 +45,16 @@ it("explains an email outage on password sign-up instead of showing the raw mail
   expect(out).toContain("couldn't send a confirmation email");
   expect(out).not.toContain("Error sending confirmation email");
   expect(window.location.assign).not.toHaveBeenCalled();
+});
+
+it("unlocks password sign-in after a rejected auth request, then allows a retry", async () => {
+  mock.signInWithPassword.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce({ error: null });
+  const form = () => tree.root.findByType("form");
+  await act(async () => { await form().props.onSubmit({ preventDefault() {} }); });
+  const btn = tree.root.findAllByType("button").find(b => b.props.type === "submit")!;
+  expect(btn.props.disabled).toBe(false);
+  expect(tree.root.findByProps({ role: "alert" }).children.join("")).toContain("Could not reach the sign-in service");
+  expect(window.location.assign).not.toHaveBeenCalled();
+  await act(async () => { await form().props.onSubmit({ preventDefault() {} }); });
+  expect(window.location.assign).toHaveBeenCalledWith("/");
 });
