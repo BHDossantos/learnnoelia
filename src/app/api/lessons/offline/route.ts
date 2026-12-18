@@ -4,7 +4,8 @@ import { readingSteps, studySheet } from "@/lib/reading-steps";
 export const dynamic = "force-dynamic";
 const PRIVATE = { "Cache-Control": "private, no-store" };
 const TIERS = new Set(["bronze", "silver", "gold", "platinum"]);
-const READABLE = new Set(["reading", "writing", "lesson"]);
+// Match the ContentLesson branches in LessonPlayer, not quizzes/code/vocab/roleplay.
+const READABLE = new Set(["reading", "writing", "grammar", "listening", "speaking"]);
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 function error(code: string, status: number) {
