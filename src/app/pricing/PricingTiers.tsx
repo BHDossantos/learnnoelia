@@ -42,6 +42,8 @@ export function PricingTiers({
         return;
       }
       window.location.href = data.url;
+    } catch {
+      setError("Could not start checkout — try again.");
     } finally {
       setBusy(null);
     }
@@ -71,7 +73,7 @@ export function PricingTiers({
           <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
             interval === "annual" ? "bg-white/20 text-white" : "bg-green-100 text-green-700"
           }`}>
-            2 months free
+            Save vs monthly
           </span>
         </button>
       </div>
@@ -136,7 +138,7 @@ export function PricingTiers({
                 ) : isLive ? (
                   <button
                     onClick={() => subscribe(t.id)}
-                    disabled={busy === t.id}
+                    disabled={busy !== null}
                     className={`web-only block w-full text-center text-sm ${t.highlighted ? "btn-gradient" : "btn-primary"}`}
                   >
                     {busy === t.id ? "Opening checkout…" : `Choose ${t.name}`}
@@ -152,10 +154,8 @@ export function PricingTiers({
         })}
       </div>
 
-      {error && <p className="text-center text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-center text-xs text-red-600">{error}</p>}
       <p className="text-center text-xs text-ink-500">
-        7-day free trial on Silver and up · Students save 30% · Cancel anytime.
-        {" "}
         <Link href="/sign-in" className="underline">Start free</Link> with the Explorer plan.
       </p>
     </div>
