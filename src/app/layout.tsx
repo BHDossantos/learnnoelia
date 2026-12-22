@@ -143,6 +143,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Link href="/legal/delete-account" className="underline underline-offset-2 hover:text-brand-500">
                 {t.cta.deleteAccount}
               </Link>
+              <Link href="/legal/support" className="underline underline-offset-2 hover:text-brand-500">
+                {t.cta.support}
+              </Link>
             </nav>
           </footer>
           <PageBeacon />

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { scorePronunciation, type PronunciationResult } from "@/lib/pronunciation";
 
 // Landing-page demo: a taste of the whole platform before signing up. It rotates
-// across subjects — speak a language phrase (scored client-side), or answer a
-// quick multiple-choice challenge in math, code, SQL, science, or history — so
-// the widget shows Noelia's breadth, not just languages. Zero backend, zero auth.
+// across subjects — speak a phrase in Spanish, French, Italian, Portuguese or
+// German (scored client-side), or answer a quick multiple-choice challenge in
+// math, code, SQL, science, or history — so the widget shows Noelia's breadth,
+// not just one language. Zero backend, zero auth.
 
 type SpeakDemo = {
   type: "speak";
@@ -28,10 +29,14 @@ type Demo = SpeakDemo | QuizDemo;
 const DEMOS: Demo[] = [
   { type: "speak", subject: "Spanish", text: "Hola, ¿cómo estás?", translation: "Hi, how are you?", locale: "es-MX" },
   { type: "quiz", subject: "Math", prompt: "What is 15% of 80?", options: ["8", "12", "15", "20"], answer: 1, explanation: "10% of 80 is 8 and 5% is 4, so 15% is 12." },
+  { type: "speak", subject: "French", text: "Merci beaucoup, à bientôt", translation: "Thank you very much, see you soon", locale: "fr-FR" },
   { type: "quiz", subject: "Python", prompt: "What does len(\"noelia\") return?", options: ["5", "6", "7", "\"noelia\""], answer: 1, explanation: "len counts the characters: n-o-e-l-i-a is 6." },
+  { type: "speak", subject: "Italian", text: "Vorrei un caffè, per favore", translation: "I'd like a coffee, please", locale: "it-IT" },
   { type: "quiz", subject: "Science", prompt: "Which is the largest planet in our solar system?", options: ["Earth", "Saturn", "Jupiter", "Neptune"], answer: 2, explanation: "Jupiter is the largest planet by far." },
+  { type: "speak", subject: "Portuguese", text: "Muito prazer em conhecer você", translation: "Very nice to meet you", locale: "pt-BR" },
   { type: "speak", subject: "Spanish", text: "Un café, por favor", translation: "A coffee, please", locale: "es-MX" },
   { type: "quiz", subject: "History", prompt: "In which year did World War II end?", options: ["1918", "1939", "1945", "1950"], answer: 2, explanation: "World War II ended in 1945." },
+  { type: "speak", subject: "German", text: "Guten Morgen, wie geht es dir?", translation: "Good morning, how are you?", locale: "de-DE" },
   { type: "quiz", subject: "SQL", prompt: "Which SQL keyword retrieves rows from a table?", options: ["GET", "SELECT", "FETCH", "OPEN"], answer: 1, explanation: "SELECT retrieves rows; e.g. SELECT * FROM students." },
 ];
 
