@@ -1,6 +1,12 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata = { title: "LearnNoelia support" };
+export const metadata = pageMetadata({
+  title: "Help & support",
+  description:
+    "Get help with Noelia: contact support, fix sign-in and loading problems, and export or delete your data.",
+  path: "/legal/support",
+});
 
 // Support page for the App Store / Google Play listings (their "Support URL"
 // must reach a page with a way to contact us). Public: everything under /legal/
