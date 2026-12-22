@@ -40,6 +40,16 @@ export default async function Home() {
   return <Dashboard userId={user.id} primaryLang={target.language} metaName={metaName} />;
 }
 
+// Match the catalog and course page: an opening diagnostic is optional
+// until the learner has finished the other available material.
+function nextMissionLesson<T extends { id: string; kind: string }>(
+  lessons: T[],
+  doneIds: ReadonlySet<string>,
+): T | undefined {
+  return lessons.find((lesson, index) => !doneIds.has(lesson.id) && !(index === 0 && lesson.kind === "quiz"))
+    ?? lessons.find((lesson) => !doneIds.has(lesson.id));
+}
+
 async function Dashboard({ userId, primaryLang, metaName }: { userId: string; primaryLang: string; metaName?: string }) {
   const supabase = await supabaseServer();
   const nowIso = new Date().toISOString();
@@ -103,9 +113,10 @@ async function Dashboard({ userId, primaryLang, metaName }: { userId: string; pr
       supabase.from("courses").select("id,title,cefr_level").eq("id", lastCourseId).single(),
       supabase
         .from("lessons")
-        .select("id,title,estimated_minutes")
+        .select("id,title,kind,estimated_minutes")
         .eq("course_id", lastCourseId)
-        .order("position"),
+        .order("position")
+        .order("id"),
       supabase
         .from("lesson_progress")
         .select("lesson_id")
@@ -123,7 +134,7 @@ async function Dashboard({ userId, primaryLang, metaName }: { userId: string; pr
         cefr: course.cefr_level,
         pct: Math.round((doneIds.size / courseLessons.length) * 100),
       };
-      const nextLesson = courseLessons.find((l) => !doneIds.has(l.id));
+      const nextLesson = nextMissionLesson(courseLessons, doneIds);
       if (nextLesson) {
         mission = {
           courseId: course.id,
@@ -136,16 +147,17 @@ async function Dashboard({ userId, primaryLang, metaName }: { userId: string; pr
     }
   }
 
-  // No in-progress lesson → the mission is the first lesson of a recommended course.
+  // No in-progress lesson → start the first recommended course with teaching content.
   if (!mission && recommended.length > 0) {
     const rec = recommended[0];
-    const { data: firstLesson } = await supabase
+    const { data: openingLessons } = await supabase
       .from("lessons")
-      .select("id,title,estimated_minutes")
+      .select("id,title,kind,estimated_minutes")
       .eq("course_id", rec.id)
       .order("position")
-      .limit(1)
-      .maybeSingle();
+      .order("id")
+      .limit(2);
+    const firstLesson = nextMissionLesson(openingLessons ?? [], new Set<string>());
     mission = {
       courseId: rec.id,
       courseTitle: rec.title,
