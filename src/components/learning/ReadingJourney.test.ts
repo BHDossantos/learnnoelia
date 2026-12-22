@@ -5,7 +5,7 @@ import {ReadingJourney} from './ReadingJourney';
 it('keeps practice in this lesson and explanations hidden until requested',()=>{
  vi.stubGlobal('requestAnimationFrame',(fn:()=>void)=>fn());
  let tree!:ReactTestRenderer;
- act(()=>{tree=create(React.createElement(ReadingJourney,{title:'Biology',large:false,body:{sections:[{heading:'Idea',text:'Cells are the unit of life.'},{heading:'Your turn',text:'(1) Is fire alive? Answer: Fire has no cells. (2) Are dogs alive? Answer: Dogs are made of cells.'}]}}));});
+ act(()=>{tree=create(React.createElement(ReadingJourney,{courseId:'course-1',lessonId:'lesson-1',title:'Biology',large:false,body:{sections:[{heading:'Idea',text:'Cells are the unit of life.'},{heading:'Your turn',text:'(1) Is fire alive? Answer: Fire has no cells. (2) Are dogs alive? Answer: Dogs are made of cells.'}]}}));});
  const click=(label:string)=>act(()=>tree.root.findAllByType('button').find(b=>b.children.join('')===label)!.props.onClick());
  expect(JSON.stringify(tree.toJSON())).not.toContain('Fire has no cells.');
  click('Practice');expect(JSON.stringify(tree.toJSON())).toContain('Is fire alive?');expect(tree.root.findAllByType('a')).toHaveLength(0);
@@ -16,7 +16,7 @@ it('keeps practice in this lesson and explanations hidden until requested',()=>{
 });
 it('checks selected answers without treating the response as an official grade',()=>{
  let tree!:ReactTestRenderer;
- act(()=>{tree=create(React.createElement(ReadingJourney,{title:'Check',large:false,body:{practice_questions:[{prompt:'Which is the control?',options:['Untreated group','Treated group'],answer:0,explanation:'Use the untreated comparison.'}]}}));});
+ act(()=>{tree=create(React.createElement(ReadingJourney,{courseId:'course-1',lessonId:'lesson-1',title:'Check',large:false,body:{practice_questions:[{prompt:'Which is the control?',options:['Untreated group','Treated group'],answer:0,explanation:'Use the untreated comparison.'}]}}));});
  const button=()=>tree.root.findAllByType('button').find(b=>b.children.join('')==='Check answer')!;
  expect(button().props.disabled).toBe(true);
  act(()=>tree.root.findAllByType('input')[1].props.onChange());
@@ -31,7 +31,7 @@ it('retains attempts between steps and views, revisits mistakes, and resets for 
  vi.stubGlobal('requestAnimationFrame',(fn:()=>void)=>fn());
  let tree!:ReactTestRenderer;
  const body={questions:[{prompt:'First question?',options:['Right','Wrong'],answer:0},{prompt:'Second question?',options:['Yes','No'],answer:0}]};
- act(()=>{tree=create(React.createElement(ReadingJourney,{title:'Check',large:false,body}));});
+ act(()=>{tree=create(React.createElement(ReadingJourney,{courseId:'course-1',lessonId:'lesson-1',title:'Check',large:false,body}));});
  const click=(label:string)=>act(()=>tree.root.findAllByType('button').find(b=>b.children.join('')===label)!.props.onClick());
  act(()=>tree.root.findAllByType('input')[1].props.onChange());click('Check answer');
  click('Next step →');expect(tree.root.findAllByType('input').every(i=>!i.props.checked)).toBe(true);
@@ -41,7 +41,7 @@ it('retains attempts between steps and views, revisits mistakes, and resets for 
  expect(tree.root.findAllByType('input')[1].props.checked).toBe(true);
  click('Try again');act(()=>tree.root.findAllByType('input')[0].props.onChange());click('Check answer');
  expect(tree.root.findAllByType('button').some(b=>b.children.join('')==='Revisit a missed question')).toBe(false);
- act(()=>tree.update(React.createElement(ReadingJourney,{title:'Another lesson',large:false,body:{questions:body.questions}})));
+ act(()=>tree.update(React.createElement(ReadingJourney,{courseId:'course-1',lessonId:'lesson-1',title:'Another lesson',large:false,body:{questions:body.questions}})));
  expect(tree.root.findAllByType('input').every(i=>!i.props.checked)).toBe(true);
  expect(JSON.stringify(tree.toJSON())).not.toContain('Correct — check the reasoning');
  act(()=>tree.unmount());vi.unstubAllGlobals();
