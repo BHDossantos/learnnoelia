@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
+import { PracticeQuiz } from "./PracticeQuiz";
+import { validPracticeQuestions } from "./practice-quiz";
 
 type Output = "flashcards" | "quiz" | "summary";
 type Flashcard = { front: string; back: string };
-type Question = { prompt: string; options: string[]; answer: number; explanation: string };
 type Summary = { summary: string; keyPoints: string[]; glossary: { term: string; definition: string }[] };
 
 const OUTPUTS: { id: Output; label: string; hint: string }[] = [
@@ -20,10 +21,11 @@ export function StudyToolsClient() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ output: Output; data: any } | null>(null);
   const [flipped, setFlipped] = useState<Record<number, boolean>>({});
+  const [quizVersion, setQuizVersion] = useState(0);
 
   async function generate() {
     if (source.trim().length < 40 || busy) return;
-    setBusy(true); setError(null); setResult(null); setFlipped({});
+    setBusy(true); setError(null); setOffline(false); setResult(null); setFlipped({});
     try {
       const r = await fetch("/api/study-tools", {
         method: "POST",
@@ -33,6 +35,11 @@ export function StudyToolsClient() {
       if (r.status === 503) { setOffline(true); return; }
       const data = await r.json();
       if (!r.ok) { setError(data.error ? "Could not generate — try again." : "Something went wrong."); return; }
+      if (data?.output !== output || (output === "quiz" && !validPracticeQuestions(data?.data?.questions))) {
+        setError("Could not generate a valid study aid — try again.");
+        return;
+      }
+      if (output === "quiz") setQuizVersion((version) => version + 1);
       setResult(data);
     } catch {
       setError("Something went wrong — try again.");
@@ -96,6 +103,7 @@ export function StudyToolsClient() {
             key={o.id}
             type="button"
             title={o.hint}
+            disabled={busy}
             onClick={() => setOutput(o.id)}
             className={`rounded-full border px-3 py-1 text-xs font-medium ${
               output === o.id ? "border-brand-500 bg-brand-500 text-white" : "border-black/10 bg-white text-ink-700"
@@ -138,22 +146,8 @@ export function StudyToolsClient() {
         </div>
       )}
 
-      {result?.output === "quiz" && (
-        <ol className="space-y-3">
-          {(result.data.questions as Question[] ?? []).map((q, i) => (
-            <li key={i} className="card">
-              <p className="text-sm font-medium">{i + 1}. {q.prompt}</p>
-              <ul className="mt-2 space-y-1 text-sm">
-                {q.options.map((opt, j) => (
-                  <li key={j} className={j === q.answer ? "font-semibold text-green-700" : "text-ink-700"}>
-                    {String.fromCharCode(65 + j)}. {opt} {j === q.answer ? "✓" : ""}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-1 text-xs text-ink-500">{q.explanation}</p>
-            </li>
-          ))}
-        </ol>
+      {result?.output === "quiz" && validPracticeQuestions(result.data.questions) && (
+        <PracticeQuiz key={quizVersion} questions={result.data.questions} />
       )}
 
       {result?.output === "summary" && (
