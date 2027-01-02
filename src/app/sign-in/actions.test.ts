@@ -21,3 +21,11 @@ it("succeeds when the link is sent", async () => {
   mock.signInWithOtp.mockResolvedValue({ error: null });
   expect(await requestMagicLink({ email: "qa@example.com" })).toEqual({ ok: true });
 });
+
+it("preserves original school path in the OTP callback", async () => {
+  mock.signInWithOtp.mockResolvedValue({ error: null });
+  expect(await requestMagicLink({ email: "qa@example.com", redirectTo: "/school" })).toEqual({ ok: true });
+  expect(mock.signInWithOtp).toHaveBeenCalledWith({
+    email: "qa@example.com", options: { emailRedirectTo: expect.stringMatching(/\/auth\/callback\?redirectTo=%2Fschool$/) },
+  });
+});

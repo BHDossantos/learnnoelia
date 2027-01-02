@@ -2,6 +2,11 @@
 import { useEffect, useState, useTransition } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { requestMagicLink } from "@/app/sign-in/actions";
+import { authCallbackUrl, safeAuthDestination } from "@/lib/auth-destination";
+
+function requestedDestination(): string {
+  return safeAuthDestination(new URLSearchParams(window.location.search).get("redirectTo"));
+}
 
 const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
 
@@ -38,7 +43,7 @@ export default function SignInPage() {
     setError(null);
     start(async () => {
       try {
-        const res = await requestMagicLink({ email });
+        const res = await requestMagicLink({ email, redirectTo: requestedDestination() });
         if (res.ok) setSent(true);
         else if (res.emailDown) {
           // Keep the typed address and offer password sign-in. New accounts
@@ -63,7 +68,7 @@ export default function SignInPage() {
     try {
       const { error } = await supabaseBrowser().auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: { redirectTo: authCallbackUrl(window.location.origin, requestedDestination()) },
       });
       // On success the browser navigates away to Google.
       if (!error) return;
@@ -93,7 +98,7 @@ export default function SignInPage() {
         return;
       }
       // Full navigation so the server picks up the new session cookie.
-      window.location.assign("/");
+      window.location.assign(requestedDestination());
     } catch {
       setError("Could not reach the sign-in service. Check your connection and try again.");
     } finally {
@@ -109,7 +114,7 @@ export default function SignInPage() {
     try {
       const { data, error } = await supabaseBrowser().auth.signUp({
         email, password,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        options: { emailRedirectTo: authCallbackUrl(window.location.origin, requestedDestination()) },
       });
       if (error) {
         setError(
@@ -123,7 +128,7 @@ export default function SignInPage() {
       }
       if (data.session) {
         // Email confirmation is off — we're signed in immediately.
-        window.location.assign("/");
+        window.location.assign(requestedDestination());
         return;
       }
       // Email confirmation is on: the account exists but needs a verification email.
