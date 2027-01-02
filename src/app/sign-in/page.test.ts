@@ -58,3 +58,24 @@ it("unlocks password sign-in after a rejected auth request, then allows a retry"
   await act(async () => { await form().props.onSubmit({ preventDefault() {} }); });
   expect(window.location.assign).toHaveBeenCalledWith("/");
 });
+
+it("returns a signed-in school visitor to the original page", async () => {
+  window.location.search = "?redirectTo=%2Fschool";
+  mock.signInWithPassword.mockResolvedValue({ error: null });
+  const form = tree.root.findByType("form");
+  await act(async () => { await form.props.onSubmit({ preventDefault() {} }); });
+  expect(window.location.assign).toHaveBeenCalledWith("/school");
+});
+it("preserves school intent through password confirmation", async () => {
+  window.location.search = "?redirectTo=%2Fschool";
+  mock.signUp.mockResolvedValue({ data: { session: null }, error: null });
+  await act(async () => { await signup().props.onClick(); });
+  expect(mock.signUp).toHaveBeenCalledWith({ email: "qa@example.com", password: "test-password", options: { emailRedirectTo: "https://learnnoelia.com/auth/callback?redirectTo=%2Fschool" } });
+  expect(window.location.assign).not.toHaveBeenCalled();
+});
+it("rejects cross-site destination on immediate session", async () => {
+  window.location.search = "?redirectTo=%2F%2Fevil.example";
+  mock.signUp.mockResolvedValue({ data: { session: {} }, error: null });
+  await act(async () => { await signup().props.onClick(); });
+  expect(window.location.assign).toHaveBeenCalledWith("/");
+});

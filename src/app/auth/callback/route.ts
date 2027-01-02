@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { safeAuthDestination } from "@/lib/auth-destination";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -16,26 +17,19 @@ export async function GET(req: Request) {
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   const origin = host ? `${proto}://${host}` : url.origin;
 
-  // Supabase reports failures (provider errors, expired links, database
-  // errors on signup) as query params with no code. Forward them to the
-  // sign-in page so the user sees why — otherwise this looks like a silent
-  // bounce back to sign-in.
-  const providerError =
-    url.searchParams.get("error_description") ?? url.searchParams.get("error");
-  if (!code && providerError) {
-    return NextResponse.redirect(
-      new URL(`/sign-in?error=${encodeURIComponent(providerError)}`, origin),
-    );
+  const redirectTo = safeAuthDestination(url.searchParams.get("redirectTo"));
+  function failure(message: string) {
+    // Keep the existing percent-encoded error URL contract (%20, not +)
+    // while appending only the validated same-site destination.
+    const query = "error=" + encodeURIComponent(message) +
+      (redirectTo !== "/" ? "&redirectTo=" + encodeURIComponent(redirectTo) : "");
+    return NextResponse.redirect(new URL("/sign-in?" + query, origin));
   }
 
-  // Only same-site paths — never redirect to another host. Backslashes are
-  // treated as slashes by URL parsing, so "/\evil.com" would resolve
-  // protocol-relative — reject it too.
-  const requested = url.searchParams.get("redirectTo") ?? "/";
-  const redirectTo =
-    requested.startsWith("/") && !requested.startsWith("//") && !requested.startsWith("/\\")
-      ? requested
-      : "/";
+  // Preserve the same-site intent even when provider authentication fails.
+  const providerError =
+    url.searchParams.get("error_description") ?? url.searchParams.get("error");
+  if (!code && providerError) return failure(providerError);
 
   if (code) {
     const cookieStore = await cookies();
@@ -54,9 +48,7 @@ export async function GET(req: Request) {
     );
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      return NextResponse.redirect(
-        new URL(`/sign-in?error=${encodeURIComponent(error.message)}`, origin),
-      );
+      return failure(error.message);
     }
   }
 

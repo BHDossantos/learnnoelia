@@ -3,8 +3,9 @@ import { z } from "zod";
 import { headers } from "next/headers";
 import { supabaseServer } from "@/lib/supabase/server";
 import { takeRateLimit } from "@/lib/rate-limit";
+import { authCallbackUrl } from "@/lib/auth-destination";
 
-const Input = z.object({ email: z.string().email().max(254) });
+const Input = z.object({ email: z.string().email().max(254), redirectTo: z.string().max(2048).optional() });
 
 // Magic-link requests go through the server so we can rate limit them —
 // the public form was previously an open relay for spamming anyone's inbox.
@@ -43,7 +44,7 @@ export async function requestMagicLink(
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: origin ? { emailRedirectTo: `${origin}/auth/callback` } : undefined,
+    options: origin ? { emailRedirectTo: authCallbackUrl(origin, parsed.data.redirectTo) } : undefined,
   });
   if (error) {
     // When the auth mailer can't send (e.g. SMTP credentials rejected), the
