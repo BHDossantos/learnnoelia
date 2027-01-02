@@ -73,3 +73,15 @@ test("auth callback never redirects off-site via redirectTo", async ({ request }
   const location = resp.headers()["location"] ?? "";
   expect(location).not.toContain("evil.example.com");
 });
+
+test("provider error forwards only safe return intent without exchanging a code", async ({ request }) => {
+  const resp = await request.get(
+    "/auth/callback?error_description=Provider+said+no&redirectTo=%2Fschool",
+    { maxRedirects: 0 },
+  );
+  expect([307, 308]).toContain(resp.status());
+  const location = new URL(resp.headers()["location"]);
+  expect(location.pathname).toBe("/sign-in");
+  expect(location.search).toBe("?error=Provider%20said%20no&redirectTo=%2Fschool");
+  expect(location.searchParams.get("redirectTo")).toBe("/school");
+});

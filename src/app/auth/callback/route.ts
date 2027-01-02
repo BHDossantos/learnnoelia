@@ -19,10 +19,11 @@ export async function GET(req: Request) {
 
   const redirectTo = safeAuthDestination(url.searchParams.get("redirectTo"));
   function failure(message: string) {
-    const signIn = new URL("/sign-in", origin);
-    signIn.searchParams.set("error", message);
-    if (redirectTo !== "/") signIn.searchParams.set("redirectTo", redirectTo);
-    return NextResponse.redirect(signIn);
+    // Keep the existing percent-encoded error URL contract (%20, not +)
+    // while appending only the validated same-site destination.
+    const query = "error=" + encodeURIComponent(message) +
+      (redirectTo !== "/" ? "&redirectTo=" + encodeURIComponent(redirectTo) : "");
+    return NextResponse.redirect(new URL("/sign-in?" + query, origin));
   }
 
   // Preserve the same-site intent even when provider authentication fails.

@@ -21,3 +21,9 @@ it("rejects external destination after successful exchange", async () => {
   const result = await GET(new Request("https://learnnoelia.com/auth/callback?code=fixture&redirectTo=%2F%2Fevil.example"));
   expect(result).toEqual({ location: "https://learnnoelia.com/" });
 });
+
+it("retains percent-encoded provider errors and the safe original destination", async () => {
+  const result = await GET(new Request("https://learnnoelia.com/auth/callback?error_description=Provider+said+no&redirectTo=%2Fschool"));
+  expect(result).toEqual({ location: "https://learnnoelia.com/sign-in?error=Provider%20said%20no&redirectTo=%2Fschool" });
+  expect(mock.exchangeCodeForSession).not.toHaveBeenCalled();
+});
